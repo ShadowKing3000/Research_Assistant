@@ -1,1 +1,8 @@
 # The project currently uses Python's standard library and a local Ollama app.
+chromadb
+pymupdf
+pillow
+sentence-transformers[image]
+streamlit
+langgraph
+typing-extensions

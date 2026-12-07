@@ -33,3 +33,7 @@ class PaperAnalysis:
     findings: list[str]
     limitations: list[str]
     evidence: list[EvidenceItem] = field(default_factory=list)
+@dataclass
+class ResearchRecord:
+    paper: Paper
+    analysis: PaperAnalysis | None = None

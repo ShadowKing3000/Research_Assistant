@@ -1,9 +1,9 @@
 from urllib.error import HTTPError, URLError
 from src.research_assistant.extract import extract_relevant_sentences
-from src.research_assistant.models import Paper
 from src.research_assistant.ollama_client import OllamaError, analyze_paper
 from src.research_assistant.openalex import search_openalex
-
+from src.research_assistant.models import Paper, ResearchRecord
+from src.research_assistant.storage import save_record
 
 def display_results(papers: list[Paper]) -> None:
     print(f"\nFound {len(papers)} paper(s):\n")
@@ -123,6 +123,15 @@ def main():
             display_analysis("Limitations", analysis.limitations)
 
             print("\nVerified evidence excerpts:")
+            record = ResearchRecord(
+                paper=selected_paper,
+                analysis=analysis,
+            )
+
+            saved_path = save_record(record)
+
+            print(f"\nSaved research record to: {saved_path}")
+
             if not analysis.evidence:
                 print("- No model excerpt exactly matched the source abstract.")
             else:

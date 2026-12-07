@@ -1,6 +1,6 @@
 # Research Assistant
 
-A learning project for building a general research assistant in Python.
+A learning project for building a general research assistant in Python, including RAG.
 
 Current capabilities:
 

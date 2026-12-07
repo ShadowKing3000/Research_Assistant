@@ -1,0 +1,25 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8501:8501"
+    environment:
+      # Tells the Python code to look for Ollama inside the Docker network
+      - OLLAMA_BASE_URL=http://ollama:11434
+    volumes:
+      # Maps your local folders to the container so data is saved locally
+      - ./data:/app/data
+      - ./reports:/app/reports
+    depends_on:
+      - ollama
+
+  ollama:
+    image: ollama/ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      # Persists downloaded LLM models so you don't re-download them every time
+      - ollama_models:/root/.ollama
+
+volumes:
+  ollama_models:

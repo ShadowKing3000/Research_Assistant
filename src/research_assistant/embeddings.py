@@ -1,36 +1,23 @@
 import json
+import urllib.request
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
-import os
-
-OLLAMA_BASE_URL = os.getenv(
-    "OLLAMA_BASE_URL",
-    "http://127.0.0.1:11434",
-).rstrip("/")
-OLLAMA_CHAT_URL = f"{OLLAMA_BASE_URL}/api/chat"
-OLLAMA_EMBED_URL = f"{OLLAMA_BASE_URL}/api/embed"
-EMBEDDING_MODEL = "nomic-embed-text"
+from .config import EMBEDDING_MODEL, OLLAMA_EMBED_URL, OLLAMA_TIMEOUT_SECONDS
 
 
 class EmbeddingError(RuntimeError):
     pass
 
 
-def embed_texts(
-    texts: list[str],
-    model: str = EMBEDDING_MODEL,
-) -> list[list[float]]:
+def embed_texts(texts: list[str]) -> list[list[float]]:
     if not texts:
         return []
 
-    payload = json.dumps(
-        {
-            "model": model,
-            "input": texts,
-        }
-    ).encode("utf-8")
+    payload = json.dumps({
+        "model": EMBEDDING_MODEL,
+        "input": texts
+    }).encode("utf-8")
 
-    request = Request(
+    request = urllib.request.Request(
         OLLAMA_EMBED_URL,
         data=payload,
         headers={"Content-Type": "application/json"},
@@ -38,28 +25,15 @@ def embed_texts(
     )
 
     try:
-        with urlopen(request, timeout=120) as response:
+        with urllib.request.urlopen(request, timeout=OLLAMA_TIMEOUT_SECONDS) as response:
             data = json.load(response)
-    except HTTPError as error:
-        details = error.read().decode("utf-8")
+    except HTTPError as e:
+        raise EmbeddingError(f"Ollama HTTP {e.code}: {e.read().decode()}")
+    except URLError as e:
+        raise EmbeddingError(f"Connection error: {e}")
 
+    if "embeddings" not in data:
         raise EmbeddingError(
-            f"Ollama embedding request failed: "
-            f"HTTP {error.code} - {details}"
-        ) from error
-    except URLError as error:
-        raise EmbeddingError(
-            "Could not connect to local Ollama."
-        ) from error
+            "Ollama did not return embeddings. Ensure you are using an embedding model like nomic-embed-text.")
 
-    embeddings = data.get("embeddings")
-
-    if not isinstance(embeddings, list):
-        raise EmbeddingError("Ollama returned no embeddings.")
-
-    if len(embeddings) != len(texts):
-        raise EmbeddingError(
-            "Ollama returned a different number of embeddings than texts."
-        )
-
-    return embeddings
+    return data["embeddings"]

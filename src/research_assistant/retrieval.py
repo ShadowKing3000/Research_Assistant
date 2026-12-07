@@ -4,7 +4,7 @@ from .vector_store import get_collection
 
 def retrieve_text_evidence(
     question: str,
-    result_count: int = 5,
+    result_count: int = 3,  # Reduced from 5 to 3 to speed up local LLM processing
     document_id: str | None = None,
 ) -> list[dict]:
     collection = get_collection()

@@ -1,25 +1,50 @@
 services:
   app:
     build: .
+    container_name: research-assistant-app
     ports:
-      - "8501:8501"
-    environment:
-      # Tells the Python code to look for Ollama inside the Docker network
-      - OLLAMA_BASE_URL=http://ollama:11434
+      - "127.0.0.1:${APP_PORT:-8501}:8501"
+    env_file: .env
     volumes:
-      # Maps your local folders to the container so data is saved locally
       - ./data:/app/data
       - ./reports:/app/reports
     depends_on:
-      - ollama
+      ollama:
+        condition: service_healthy
+    restart: unless-stopped
 
   ollama:
-    image: ollama/ollama
+    image: ollama/ollama:latest
+    container_name: research-assistant-ollama
     ports:
-      - "11434:11434"
+      - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
+    environment:
+      - OLLAMA_KEEP_ALIVE=20m
     volumes:
-      # Persists downloaded LLM models so you don't re-download them every time
       - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama ps >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+    restart: unless-stopped
+
+  model-init:
+    image: ollama/ollama:latest
+    profiles: ["init"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        echo "Pulling llama3.2..."
+        ollama pull llama3.2
+        echo "Pulling nomic-embed-text..."
+        ollama pull nomic-embed-text
+        echo "Models ready."
 
 volumes:
   ollama_models:

@@ -18,8 +18,18 @@ class Paper:
     authors: list[str] = field(default_factory=list)
     publication_year: int | None = None
     source_url: str | None = None
+
+
 @dataclass
 class EvidenceItem:
     label: str
     excerpt: str
     source_location: str
+
+
+@dataclass
+class PaperAnalysis:
+    methodology: list[str]
+    findings: list[str]
+    limitations: list[str]
+    evidence: list[EvidenceItem] = field(default_factory=list)

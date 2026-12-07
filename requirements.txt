@@ -1,1 +1,1 @@
-openai
+# The project currently uses Python's standard library and a local Ollama app.

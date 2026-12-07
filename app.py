@@ -1,6 +1,7 @@
 from urllib.error import HTTPError, URLError
 from src.research_assistant.extract import extract_relevant_sentences
 from src.research_assistant.models import Paper
+from src.research_assistant.ollama_client import OllamaError, analyze_paper
 from src.research_assistant.openalex import search_openalex
 
 
@@ -48,6 +49,17 @@ def display_paper(paper: Paper) -> None:
         print("No abstract was available from this source.")
 
 
+def display_analysis(title: str, items: list[str]) -> None:
+    print(f"\n{title}:")
+
+    if not items:
+        print("- Not reported in this abstract.")
+        return
+
+    for item in items:
+        print(f"- {item}")
+
+
 def main():
     print("Research Assistant")
     print("-" * 18)
@@ -87,12 +99,37 @@ def main():
 
         if not evidence_items:
             print("No matching evidence was found.")
-            return
+        else:
+            for item in evidence_items:
+                print(f"\n[{item.label}]")
+                print(item.excerpt)
+                print(f"Source: {item.source_location}")
 
-        for item in evidence_items:
-            print(f"\n[{item.label}]")
-            print(item.excerpt)
-            print(f"Source: {item.source_location}")
+        should_analyze = input(
+            "\nAnalyze this abstract with local Llama? [y/N]: "
+        ).strip().lower()
+
+        if should_analyze == "y":
+            try:
+                analysis = analyze_paper(selected_paper, query)
+            except (OllamaError, ValueError) as error:
+                print(f"Could not analyze this paper: {error}")
+                return
+
+            print("\nLocal Llama analysis")
+            print("=" * 60)
+            display_analysis("Methodology", analysis.methodology)
+            display_analysis("Findings", analysis.findings)
+            display_analysis("Limitations", analysis.limitations)
+
+            print("\nVerified evidence excerpts:")
+            if not analysis.evidence:
+                print("- No model excerpt exactly matched the source abstract.")
+            else:
+                for item in analysis.evidence:
+                    print(f"\n[{item.label}]")
+                    print(item.excerpt)
+                    print(f"Source: {item.source_location}")
 
 
 if __name__ == "__main__":
